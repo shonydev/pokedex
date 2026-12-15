@@ -5,6 +5,7 @@ const GENS=[[1,151,'Kanto'],[152,251,'Johto'],[252,386,'Hoenn'],[387,493,'Sinnoh
 const TYPES={normal:'Normal',fire:'Fuego',water:'Agua',electric:'Eléctrico',grass:'Planta',ice:'Hielo',fighting:'Lucha',poison:'Veneno',ground:'Tierra',flying:'Volador',psychic:'Psíquico',bug:'Bicho',rock:'Roca',ghost:'Fantasma',dragon:'Dragón',dark:'Siniestro',steel:'Acero',fairy:'Hada'}
 const art=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`
 const nextVisible=(start,hidden={},deleted={})=>{let id=start;while(id<=TOTAL&&(hidden?.[id]===1||deleted?.[id]===1))id++;return id}
+const previousVisible=(start,hidden={},deleted={})=>{let id=start;while(id>=1&&(hidden?.[id]===1||deleted?.[id]===1))id--;return id>=1?id:start}
 const genIndex=id=>GENS.findIndex(([a,b])=>id>=a&&id<=b)
 const generation=id=>{const i=Math.max(0,genIndex(id));return {number:i+1,region:GENS[i][2]}}
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{i:1,v:{},g:1}}catch{return {i:1,v:{},g:1}}}
@@ -52,7 +53,7 @@ function App(){
    </section>
    <nav className="view-tabs"><button className={view==='deck'?'active':''} onClick={()=>setView('deck')}><Icon name="spark"/> Explorar</button><button className={view==='collection'?'active':''} onClick={()=>setView('collection')}><Icon name="grid"/> Mi colección <span>{liked}</span></button></nav>
    {view==='deck'?state.i<=TOTAL?<section className="explore-layout">
-    <div className="swipe-stage"><PokemonCard key={state.i} id={state.i} exiting={cardExiting} onNavigate={delta=>save({...state,i:nextVisible(Math.max(1,Math.min(TOTAL+1,state.i+delta)),state.hidden,state.deleted)})} onDetails={setDetail}/></div>
+    <div className="swipe-stage"><PokemonCard key={state.i} id={state.i} exiting={cardExiting} onNavigate={delta=>save({...state,i:delta<0?previousVisible(Math.max(1,state.i+delta),state.hidden,state.deleted):nextVisible(Math.min(TOTAL+1,state.i+delta),state.hidden,state.deleted)})} onDetails={setDetail}/></div>
     <div className="love-controls"><button className={cn("love-button",(state.v[state.i]===1||loveFeedback)&&"is-liked",loveFeedback&&"love-button-pop")} onClick={markWithLove} disabled={loveFeedback} aria-label="Marcar como hecho con amor"><Icon name="heart"/><span>{loveFeedback?'Con amor ✓':'Hecho con amor'}</span></button><button className="skip-link" onClick={skipPokemon}>Saltar</button></div>
    </section>:<section className="finished-panel"><span className="finished-ball"><Icon name="pokeball"/></span><span className="eyebrow">MISIÓN CUMPLIDA</span><h2>¡Exploraste<br/><em>los 1025!</em></h2><p>{liked} favoritos · {disliked} descartados</p><button className="primary-action" onClick={()=>setView('collection')}>Ver mi colección <Icon name="arrow"/></button><button className="text-action" onClick={reset}>Empezar de nuevo</button></section>:<section className="collection-view">
     <div className="section-intro"><div><span className="eyebrow">TU HISTORIA POKÉMON</span><h2>Mi colección<span className="heading-dot">.</span></h2></div><button className="share-square" onClick={shareCollection}><Icon name="share"/></button></div>
