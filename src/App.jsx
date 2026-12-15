@@ -58,7 +58,7 @@ function App(){
     <div className="collection-footer"><button onClick={shareCollection}><Icon name="share"/> Compartir colección</button><button onClick={copyText}>Copiar resumen</button><button onClick={reset}>Reiniciar progreso</button></div>
    </section>}
   </>}
-  {detail&&<Detail id={detail} liked={state.v[detail]===1} hidden={state.hidden?.[detail]===1} onClose={()=>setDetail(null)} onToggle={()=>toggleLike(detail)} onHide={()=>toggleHidden(detail)}/ >}
+  {detail&&<Detail id={detail} liked={state.v[detail]===1} hidden={state.hidden?.[detail]===1} onClose={()=>setDetail(null)} onToggle={()=>toggleLike(detail)} onHide={()=>toggleHidden(detail)}/>}
   {toast&&<div className="toast-message">{toast}</div>}
   <footer className="app-footer"><span>POKÉMON</span><span>HECHO PARA ENTRENADORES <b>✦</b></span></footer>
  </main>
