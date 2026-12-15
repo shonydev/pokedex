@@ -4,6 +4,7 @@ const TOTAL=1025, KEY='pokemor-v1'
 const GENS=[[1,151,'Kanto'],[152,251,'Johto'],[252,386,'Hoenn'],[387,493,'Sinnoh'],[494,649,'Teselia'],[650,721,'Kalos'],[722,809,'Alola'],[810,905,'Galar'],[906,1025,'Paldea']]
 const TYPES={normal:'Normal',fire:'Fuego',water:'Agua',electric:'Eléctrico',grass:'Planta',ice:'Hielo',fighting:'Lucha',poison:'Veneno',ground:'Tierra',flying:'Volador',psychic:'Psíquico',bug:'Bicho',rock:'Roca',ghost:'Fantasma',dragon:'Dragón',dark:'Siniestro',steel:'Acero',fairy:'Hada'}
 const art=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`
+const nextVisible=(start,hidden={})=>{let id=start;while(id<=TOTAL&&hidden?.[id]===1)id++;return id}
 const genIndex=id=>GENS.findIndex(([a,b])=>id>=a&&id<=b)
 const generation=id=>{const i=Math.max(0,genIndex(id));return {number:i+1,region:GENS[i][2]}}
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{i:1,v:{},g:1}}catch{return {i:1,v:{},g:1}}}
@@ -23,8 +24,8 @@ function App(){
  const save=useCallback(next=>{setState(next);try{localStorage.setItem(KEY,JSON.stringify(next))}catch{}},[])
  useEffect(()=>{const onHide=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};addEventListener('pagehide',onHide);document.addEventListener('visibilitychange',onHide);return()=>{removeEventListener('pagehide',onHide);document.removeEventListener('visibilitychange',onHide)}},[state])
  useEffect(()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/pokemon/sw.js').catch(()=>{})},[])
- const markWithLove=()=>{if(busy.current)return;busy.current=true;setLoveFeedback(true);try{if(navigator.vibrate)navigator.vibrate(18)}catch{};setTimeout(()=>setCardExiting(true),250);setTimeout(()=>{save({...state,v:{...state.v,[state.i]:1},i:state.i+1});setLoveFeedback(false);setCardExiting(false);busy.current=false},510)}
- const skipPokemon=()=>{if(busy.current)return;save({...state,i:Math.min(TOTAL+1,state.i+1)})}
+ const markWithLove=()=>{if(busy.current)return;busy.current=true;setLoveFeedback(true);try{if(navigator.vibrate)navigator.vibrate(18)}catch{};setTimeout(()=>setCardExiting(true),250);setTimeout(()=>{save({...state,v:{...state.v,[state.i]:1},i:nextVisible(state.i+1,state.hidden)});setLoveFeedback(false);setCardExiting(false);busy.current=false},510)}
+ const skipPokemon=()=>{if(busy.current)return;save({...state,i:nextVisible(state.i+1,state.hidden)})}
  const notify=t=>{setToast(t);setTimeout(()=>setToast(''),2200)}
  const ids=useMemo(()=>Array.from({length:TOTAL},(_,i)=>i+1).filter(id=>tab==='hidden'?state.hidden?.[id]===1:!state.hidden?.[id]&&(tab==='all'||(tab==='1'?state.v[id]===1:state.v[id]===0))&&(filter==='all'||genIndex(id)===Number(filter))),[state,tab,filter,search])
  const visibleIds=useMemo(()=>search?ids.filter(id=>String(id).includes(search)):ids,[ids,search])
@@ -32,7 +33,7 @@ function App(){
  const copyText=async()=>{try{await navigator.clipboard.writeText(`Mi Pokédex Pokémon · ${liked} favoritos · ${seen}/${TOTAL} vistos\nhttps://shonydev.github.io/pokemon/`);notify('Resumen copiado')}catch{notify('No se pudo copiar')}}
  const shareCollection=async()=>{const bytes=new Uint8Array(Math.ceil(TOTAL/8));visibleIds.forEach(id=>bytes[(id-1)>>3]|=1<<((id-1)&7));let binary='';bytes.forEach(b=>binary+=String.fromCharCode(b));const raw=`v2|${tab}|${filter}|`+binary,encoded=btoa(raw).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');const url=location.origin+location.pathname+'#coleccion='+encoded;try{if(navigator.share)await navigator.share({title:'Mi colección Pokémon',text:`${visibleIds.length} Pokémon en mi colección`,url});else{await navigator.clipboard.writeText(url);notify('Enlace copiado')}}catch(e){if(e.name!=='AbortError')notify('No se pudo compartir')}}
  const toggleLike=id=>{save({...state,v:{...state.v,[id]:state.v[id]===1?0:1}})}
- const toggleHidden=id=>{const nextHidden={...(state.hidden||{}),[id]:state.hidden?.[id]===1?0:1};save({...state,hidden:nextHidden});if(nextHidden[id]===1&&view==='deck'&&state.i===id)save({...state,hidden:nextHidden,i:Math.min(TOTAL+1,id+1)});setDetail(null);notify(nextHidden[id]===1?'Pokémon ocultado':'Pokémon visible nuevamente')}
+ const toggleHidden=id=>{const nextHidden={...(state.hidden||{}),[id]:state.hidden?.[id]===1?0:1};save({...state,hidden:nextHidden});if(nextHidden[id]===1&&view==='deck'&&state.i===id)save({...state,hidden:nextHidden,i:nextVisible(id+1,nextHidden)});setDetail(null);notify(nextHidden[id]===1?'Pokémon ocultado':'Pokémon visible nuevamente')}
  const gen=generation(Math.min(state.i,TOTAL)),progress=Math.min(100,seen/TOTAL*100)
  return <main className="app-shell">
   <Header shared={!!shared} onHome={()=>{setView('deck');setDetail(null)}}/>
@@ -46,7 +47,7 @@ function App(){
    </section>
    <nav className="view-tabs"><button className={view==='deck'?'active':''} onClick={()=>setView('deck')}><Icon name="spark"/> Explorar</button><button className={view==='collection'?'active':''} onClick={()=>setView('collection')}><Icon name="grid"/> Mi colección <span>{liked}</span></button></nav>
    {view==='deck'?state.i<=TOTAL?<section className="explore-layout">
-    <div className="swipe-stage"><PokemonCard key={state.i} id={state.i} exiting={cardExiting} onNavigate={delta=>save({...state,i:Math.max(1,Math.min(TOTAL+1,state.i+delta))})} onDetails={setDetail}/></div>
+    <div className="swipe-stage"><PokemonCard key={state.i} id={state.i} exiting={cardExiting} onNavigate={delta=>save({...state,i:nextVisible(Math.max(1,Math.min(TOTAL+1,state.i+delta)),state.hidden)})} onDetails={setDetail}/></div>
     <div className="love-controls"><button className={cn("love-button",(state.v[state.i]===1||loveFeedback)&&"is-liked",loveFeedback&&"love-button-pop")} onClick={markWithLove} disabled={loveFeedback} aria-label="Marcar como hecho con amor"><Icon name="heart"/><span>{loveFeedback?'Con amor ✓':'Hecho con amor'}</span></button><button className="skip-link" onClick={skipPokemon}>Saltar</button></div>
    </section>:<section className="finished-panel"><span className="finished-ball"><Icon name="pokeball"/></span><span className="eyebrow">MISIÓN CUMPLIDA</span><h2>¡Exploraste<br/><em>los 1025!</em></h2><p>{liked} favoritos · {disliked} descartados</p><button className="primary-action" onClick={()=>setView('collection')}>Ver mi colección <Icon name="arrow"/></button><button className="text-action" onClick={reset}>Empezar de nuevo</button></section>:<section className="collection-view">
     <div className="section-intro"><div><span className="eyebrow">TU HISTORIA POKÉMON</span><h2>Mi colección<span className="heading-dot">.</span></h2></div><button className="share-square" onClick={shareCollection}><Icon name="share"/></button></div>
