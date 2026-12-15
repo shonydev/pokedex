@@ -184,3 +184,7 @@ button,select,input{font:inherit}button{cursor:pointer}button:focus-visible,sele
 
 /* Orden explícito en móvil: primero la carta, después las acciones */
 @media(max-width:600px){.explore-layout .swipe-stage{order:1}.explore-layout .love-controls{order:2}}
+
+/* Acciones de visibilidad del Pokémon */
+.secondary-action{width:100%;margin-top:9px;border:1px solid #ece6ef;border-radius:14px;background:#f5f2f8;color:#756681;padding:12px 16px;font-size:11px;font-weight:900}.secondary-action:active{transform:scale(.99)}
+@media(max-width:600px){.collection-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.collection-stats>div{padding:9px 7px}.collection-stats strong{font-size:19px}.collection-stats span{font-size:7px;letter-spacing:.07em}}
