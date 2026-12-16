@@ -233,3 +233,13 @@ button,select,input{font:inherit}button{cursor:pointer}button:focus-visible,sele
  .detail-modal .modal-close,.hide-icon-button{width:54px;height:54px}
  .detail-modal .primary-action{height:68px}
 }
+
+
+/* Papelera y restauración de Pokémon */
+.collection-tile-wrap{min-width:0;display:flex;flex-direction:column;gap:7px}
+.collection-tile-wrap>.collection-tile{width:100%;height:100%}
+.restore-pokemon{width:100%;min-height:34px;border:0;border-radius:10px;background:#eaf2e6;color:#47733e;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 4px}
+.restore-pokemon svg{width:13px;height:13px;transform:rotate(180deg)}
+.trash-grid .collection-tile{opacity:.78}
+.view-tabs button:has(svg){white-space:nowrap}
+@media(max-width:600px){.view-tabs{gap:2px}.view-tabs button{font-size:10px;gap:5px;padding-left:2px;padding-right:2px}.restore-pokemon{font-size:8px;min-height:32px}}
